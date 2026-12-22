@@ -302,7 +302,9 @@ test('`maxWait` less than `wait`', async () => {
 	assert.equal(count, 1); // Should not be invoked again
 });
 
-test('`maxWait` uses the latest arguments and `this`', async () => {
+test('`maxWait` uses the latest arguments and `this`', t => {
+	t.mock.timers.enable({apis: ['setTimeout']});
+
 	const calls = [];
 
 	const debounced = debounceFunction(function (value) {
@@ -313,13 +315,18 @@ test('`maxWait` uses the latest arguments and `this`', async () => {
 	});
 
 	debounced.call({id: 'first'}, 'first');
-	await delay(50);
+	t.mock.timers.tick(50);
 	debounced.call({id: 'second'}, 'second');
-	await delay(50);
+	t.mock.timers.tick(50);
 	debounced.call({id: 'latest'}, 'latest');
-	await delay(150); // `maxWait` fires at 150 ms, so there is no trailing call at 200 ms
+	t.mock.timers.tick(49);
+	t.assert.deepStrictEqual(calls, []);
 
-	assert.deepEqual(calls, [['latest', 'latest']]);
+	t.mock.timers.tick(1); // `maxWait` fires at 150 ms
+	t.assert.deepStrictEqual(calls, [['latest', 'latest']]);
+
+	t.mock.timers.tick(100); // No trailing call from `wait` at 200 ms
+	t.assert.deepStrictEqual(calls, [['latest', 'latest']]);
 });
 
 test('`before` call uses its own `this`, and `maxWait` uses the latest', async () => {
