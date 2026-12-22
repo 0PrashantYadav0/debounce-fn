@@ -359,7 +359,8 @@ test('`.cancel()` with `maxWait` discards the pending call', async () => {
 	assert.deepEqual(calls, []);
 });
 
-test('calling the debounced function from inside the input function', async () => {
+test('calling the debounced function from inside the input function', t => {
+	t.mock.timers.enable({apis: ['setTimeout']});
 	const calls = [];
 
 	const debounced = debounceFunction(function (value) {
@@ -373,8 +374,14 @@ test('calling the debounced function from inside the input function', async () =
 	});
 
 	debounced.call({id: 'outer'}, 'outer');
-	await delay(100);
+	t.mock.timers.tick(19);
+	assert.deepEqual(calls, []);
+	t.mock.timers.tick(1);
+	assert.deepEqual(calls, [['outer', 'outer']]);
 
+	t.mock.timers.tick(19);
+	assert.deepEqual(calls, [['outer', 'outer']]);
+	t.mock.timers.tick(1);
 	assert.deepEqual(calls, [['outer', 'outer'], ['inner', 'inner']]);
 });
 
