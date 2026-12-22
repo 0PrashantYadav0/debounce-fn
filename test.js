@@ -260,7 +260,9 @@ test('maxWait triggers with after set to false', async () => {
 	assert.equal(count, 1); // No additional calls should have been made
 });
 
-test('`wait` and `maxWait` are the same', async () => {
+test('`wait` and `maxWait` are the same', t => {
+	t.mock.timers.enable({apis: ['setTimeout']});
+
 	let count = 0;
 
 	const debounced = debounceFunction(() => {
@@ -272,13 +274,13 @@ test('`wait` and `maxWait` are the same', async () => {
 	});
 
 	debounced();
-	await delay(20);
+	t.mock.timers.tick(20);
 	debounced();
-	await delay(20);
+	t.mock.timers.tick(20);
 	debounced();
-	await delay(60); // Should be invoked once due to maxWait
+	t.mock.timers.tick(60); // Should be invoked once due to maxWait
 
-	assert.equal(count, 1);
+	t.assert.strictEqual(count, 1);
 });
 
 test('`maxWait` less than `wait`', async () => {
